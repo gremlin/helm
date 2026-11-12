@@ -3,7 +3,7 @@ name: gremlin-operator
 description: The Gremlin Kubernetes Operator, with its reconciler and credential manager processes, CRDs and RBAC
 type: application
 version: 0.1.0
-appVersion: "0.0.1"
+appVersion: "v0.1.0"
 home: https://www.gremlin.com
 maintainers:
   - name: Gremlin Development
