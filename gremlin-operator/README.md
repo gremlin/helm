@@ -26,6 +26,11 @@ in any other namespace the credential manager can read, but never in the release
 live there, and anyone who can create workloads there holds the credential manager's identity. The chart refuses `default`, `openshift` and any `kube-` or `openshift-`
 namespace as the release namespace. See [Trust boundaries](#trust-boundaries).
 
+The credential manager's ServiceAccount can read every Secret in the cluster, and this chart cannot narrow that. Install
+the chart only where that is acceptable, and give the release namespace only to people you trust with every Secret. The
+operator's own restricted install, which lists the namespaces to read, is a hand-written overlay that this chart does
+not support.
+
 Clean a `gremlin-system` namespace that an older operator layout left behind before you install. `--create-namespace`
 neither adopts nor cleans an existing namespace, and the older layout kept the credential manager's Secret rights there,
 in a Role and RoleBinding that name a different operator namespace. Anyone who can claim that namespace would hold Secret
@@ -95,8 +100,28 @@ offers no volumes, volume mounts or init containers either: the operator's Deplo
 
 Each process runs three replicas by default. Each process elects a leader, so one replica acts at a time and the other
 two stand by; the operator's own install runs one replica, and this chart does not. The chart adds no PodDisruptionBudget,
-pod anti-affinity or topology spread constraints, so the replicas of a process can land on the same node. To spread them,
-set `affinity` in the process's block, `reconciler` or `credentialManager`. Three replicas of each process need room for
+pod anti-affinity or topology spread constraints, so the replicas of a process can land on the same node, and draining
+that node evicts them all at once. To spread them, set `affinity` in the process's block, `reconciler` or
+`credentialManager`. For example, to prefer a different node for each reconciler replica:
+
+```yaml
+reconciler:
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            topologyKey: kubernetes.io/hostname
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: gremlin-operator
+                control-plane: controller-manager
+```
+
+The credential manager's pods carry `app.kubernetes.io/component: credential-manager` in place of `control-plane`. Read
+the labels from `kubectl get pods --namespace gremlin-system --show-labels` if you changed `nameOverride`. To limit how
+many replicas a drain takes down, create a PodDisruptionBudget of your own for each Deployment, selecting the same labels
+with `maxUnavailable: 1`. The chart does not render one. Three replicas of each process need room for
 six small pods, so on a single-node or kind cluster you may want to set both `replicas` to `1`. Every credential manager
 replica, standby included, holds the ServiceAccount token that reads every Secret in the cluster; use
 `credentialManager.nodeSelector` or `affinity` to keep them on nodes you trust.
@@ -143,8 +168,18 @@ Renaming `installNamespace.name` on `helm upgrade` deletes the ServiceAccounts a
 old namespace is kept. DaemonSets and Chao Deployments the operator already created there keep running without them, so
 delete your Agents before you rename it.
 
+To uninstall, remove the Agents before the release:
+
+1. Delete the Agents: `kubectl delete agents.gremlin.com --all`. Agents are cluster-scoped.
+2. Wait until the install namespace holds no DaemonSet or Deployment the operator created:
+   `kubectl get daemonsets,deployments --namespace gremlin`.
+3. Run `helm uninstall gremlin-operator --namespace gremlin-system`.
+
 Helm never deletes the CRDs in `crds/`, so Agents and the DaemonSet and Chao Deployment they own keep running after
-`helm uninstall`. Delete your Agents first.
+`helm uninstall` if you skip the first two steps. The uninstall removes the reconciler that would delete them, the
+`gremlin-agent` and `gremlin-chao` ServiceAccounts and the agent's node-read grant, so those pods run without the grant
+and cannot be recreated. Delete the CRDs yourself only when you no longer want any Agent, and remember that deleting them
+deletes every Agent that is left.
 
 ## Agent node read
 
