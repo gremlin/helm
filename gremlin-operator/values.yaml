@@ -33,16 +33,19 @@ fullnameOverride: ""
 installNamespace:
   # installNamespace.name -
   # The namespace the operator deploys agents into, and where team credentials live by default. Both processes get
-  # this one value. Use a new namespace, not `default`, `openshift`, the release namespace, or a `kube-` or `openshift-` namespace:
+  # this one value. Not `default`, `openshift`, the release namespace, or a `kube-` or `openshift-` namespace:
   # the credential manager gets write access to Secrets there and the reconciler can create workloads there, so it must
-  # hold no ServiceAccount more privileged than the agent's or Chao's. Do not reuse the namespace of another Gremlin install.
+  # hold no ServiceAccount more privileged than the agent's or Chao's. To migrate from the `gremlin` chart, uninstall
+  # that release and install with `gremlin` here and `installNamespace.create` false. If the namespace holds more than
+  # that release installed, use a new namespace instead.
   # Renaming it on upgrade deletes the ServiceAccounts and grants in the old namespace; delete your Agents first.
   name: gremlin
   # installNamespace.create -
   # Creates the namespace, labels it `pod-security.kubernetes.io/enforce: privileged` so Pod Security admits the agent
-  # pods, and keeps it when the release is uninstalled. Set to false when it already exists and holds nothing else. The
-  # chart then adopts the namespace, and its existing admins and ServiceAccount tokens keep working, but it does not
-  # label it: on any cluster whose Pod Security default blocks privileged pods, label it yourself.
+  # pods, and keeps it when the release is uninstalled. Set to false when it already exists and holds nothing else, as it
+  # does when migrating from the `gremlin` chart; Helm refuses to import it otherwise. The chart then adopts the
+  # namespace, and its existing admins and ServiceAccount tokens keep working, but it does not label it: on any cluster
+  # whose Pod Security default blocks privileged pods, label it yourself.
   create: true
 
 reconciler:

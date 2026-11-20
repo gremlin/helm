@@ -58,7 +58,7 @@ Deployment only. A setting you want on both is written in both blocks.
 | `imagePullSecrets`                                 | Pull secrets for a private registry, added to both Deployments                               | `[]`                                                     |
 | `nameOverride`                                     | Replaces the chart name in the `app.kubernetes.io/name` label and the object name prefix, at most 28 characters when `fullnameOverride` is empty | `""`                                                     |
 | `fullnameOverride`                                 | Replaces the object name prefix. A DNS-1123 label of at most 28 characters                   | `""` (`gremlin-operator`)                                |
-| `installNamespace.name`                            | Namespace the operator deploys agents into. A new namespace, not a system namespace. [See below](#namespaces-and-uninstall) | `gremlin`                                                |
+| `installNamespace.name`                            | Namespace the operator deploys agents into. A new namespace or the one the `gremlin` chart used, not a system namespace. [See below](#namespaces-and-uninstall) | `gremlin`                                                |
 | `installNamespace.create`                          | Create the install namespace, labelled privileged for Pod Security, and keep it on uninstall. [See below](#namespaces-and-uninstall) | `true`                                                  |
 | `reconciler.replicas`                              | Reconciler replicas. [See below](#high-availability)                                         | `3`                                                      |
 | `reconciler.logLevel`                              | `debug`, `info`, `error`, `panic` or a positive integer up to 127                           | `""` (no flag)                                           |
@@ -159,10 +159,26 @@ Pod Security default blocks privileged pods, not only OpenShift, add the label t
 `kubectl label namespace <name> pod-security.kubernetes.io/enforce=privileged`, or Pod Security refuses the agent pods. The
 reconciler reports refused pods as `PodsRejected` on the Agent.
 
-Choose a new install namespace with `installNamespace.name`. Do not point it at a namespace that already exists for
-another purpose, such as the `gremlin` namespace of the `gremlin` chart: the credential manager gets write access to
-Secrets in the install namespace and the reconciler can create workloads there. If you already run the `gremlin` chart in
-`gremlin`, set `installNamespace.name` to another name, for example `gremlin-operator-agents`, rather than adopting it.
+To migrate from the `gremlin` chart, keep the agents in their existing `gremlin` namespace:
+
+1. Uninstall the Gremlin release, and check that the `gremlin` namespace is still there.
+2. Label the namespace, because the chart does not label a namespace it adopts:
+   `kubectl label namespace gremlin pod-security.kubernetes.io/enforce=privileged`.
+3. Install this chart with the existing namespace as the install namespace:
+
+```shell
+helm install gremlin-operator gremlin/gremlin-operator \
+    --namespace gremlin-system --create-namespace \
+    --set installNamespace.name=gremlin --set installNamespace.create=false
+```
+
+Without `installNamespace.create=false`, Helm fails with `exists and cannot be imported into the current release:
+invalid ownership metadata`, because the existing namespace belongs to no release.
+
+Do this only when the namespace holds nothing but what the old Gremlin release installed. The credential manager gets
+write access to every Secret in the install namespace and the reconciler can create workloads there, so a namespace that
+also holds other workloads, ServiceAccounts or Secrets is the wrong place. In that case choose a new namespace with
+`installNamespace.name`, for example `gremlin-operator-agents`, and let the chart create it.
 
 Renaming `installNamespace.name` on `helm upgrade` deletes the ServiceAccounts and grants in the old namespace, and the
 old namespace is kept. DaemonSets and Chao Deployments the operator already created there keep running without them, so
@@ -211,7 +227,9 @@ These are the operator's own warnings, and they hold for a Helm install too.
   because the credential manager's ServiceAccount lives there and reads them. Give that namespace to people you trust
   with every Secret. The chart always binds that cluster-wide read; it offers no way to narrow it to listed namespaces.
 * The install namespace must hold no ServiceAccount more privileged than `gremlin-agent` and `gremlin-chao`. The credential manager can
-  create and read Secrets there, which includes ServiceAccount token Secrets.
+  create and read Secrets there, which includes ServiceAccount token Secrets. A namespace that held only the `gremlin`
+  chart's release meets this once that release is uninstalled; a namespace shared with other workloads does not, so use a
+  new one.
 * Setting a `create` value to `false` adopts an existing namespace or ServiceAccount. Its existing admins and any tokens
   already minted for it keep working with the rights this chart grants.
 * The `agent-editor` and `agent-admin` ClusterRoles that the chart ships are node-root and credential grants. Bind them
