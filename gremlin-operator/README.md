@@ -161,16 +161,29 @@ reconciler reports refused pods as `PodsRejected` on the Agent.
 
 To migrate from the `gremlin` chart, keep the agents in their existing `gremlin` namespace:
 
-1. Uninstall the Gremlin release, and check that the `gremlin` namespace is still there.
-2. Label the namespace, because the chart does not label a namespace it adopts:
+1. Back up the Secrets the Gremlin release created, because uninstalling it deletes them and this chart does not
+   recreate them. They are the team credential Secret when `gremlin.secret.managed` is `true` (`gremlin-secret` unless
+   `gremlin.secret.name` is set), the TLS identity Secrets named by `gremlin.tls.identity.createSecret.name` and
+   `chao.tls.identity.createSecret.name`, and `ssl-cert-file`. A Secret you created yourself, which is the default for
+   the team credential, is not part of the release and stays. For each one:
+   `kubectl get secret <name> --namespace gremlin --output yaml > <name>.yaml`. The files hold the credentials, so keep
+   them private.
+2. Uninstall the Gremlin release, and check that the `gremlin` namespace is still there.
+3. Label the namespace, because the chart does not label a namespace it adopts:
    `kubectl label namespace gremlin pod-security.kubernetes.io/enforce=privileged`.
-3. Install this chart with the existing namespace as the install namespace:
+4. Install this chart with the existing namespace as the install namespace:
 
 ```shell
 helm install gremlin-operator gremlin/gremlin-operator \
     --namespace gremlin-system --create-namespace \
     --set installNamespace.name=gremlin --set installNamespace.create=false
 ```
+
+5. Restore the Secrets before you create the `TeamCredential` and the Agent. Remove `resourceVersion`, `uid`,
+   `creationTimestamp` and the `meta.helm.sh/` annotations from each file, then `kubectl apply` it. The team credential
+   Secret works as it is in certificate mode when it holds `gremlin.cert` and `gremlin.key`. In secret mode, rename the
+   `GREMLIN_TEAM_SECRET` key to `teamSecret`. Point the `TeamCredential`'s `spec.authRef.secretName` at it and each
+   Agent's `network.tls.identity.secretName` at the identity Secret.
 
 Without `installNamespace.create=false`, Helm fails with `exists and cannot be imported into the current release:
 invalid ownership metadata`, because the existing namespace belongs to no release.
