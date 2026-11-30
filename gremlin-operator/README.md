@@ -182,8 +182,10 @@ helm install gremlin-operator gremlin/gremlin-operator \
 5. Restore the Secrets before you create the `TeamCredential` and the Agent. Remove `resourceVersion`, `uid`,
    `creationTimestamp` and the `meta.helm.sh/` annotations from each file, then `kubectl apply` it. The team credential
    Secret works as it is in certificate mode when it holds `gremlin.cert` and `gremlin.key`. In secret mode, rename the
-   `GREMLIN_TEAM_SECRET` key to `teamSecret`. Point the `TeamCredential`'s `spec.authRef.secretName` at it and each
-   Agent's `network.tls.identity.secretName` at the identity Secret.
+   `GREMLIN_TEAM_SECRET` key to `teamSecret`. The TLS identity Secrets hold their keys as `cert` and `key`, so rename
+   those to `tls.crt` and `tls.key`. Point the `TeamCredential`'s `spec.authRef.secretName` at the team credential
+   Secret, the Agent's `spec.network.tls.identity.secretName` at the identity Secret, and, when Chao has a separate
+   identity, `spec.network.chao.tls.identity.secretName` at that one.
 
 Without `installNamespace.create=false`, Helm fails with `exists and cannot be imported into the current release:
 invalid ownership metadata`, because the existing namespace belongs to no release.
