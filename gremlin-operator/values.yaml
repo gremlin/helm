@@ -1,0 +1,163 @@
+# Default values for gremlin-operator.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+# image.repository -
+# The operator image.
+# image.tag -
+# The image tag. Defaults to the chart appVersion.
+# image.pullPolicy -
+# The image pull policy.
+image:
+  repository: gremlin/gremlin-operator
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# imagePullSecrets -
+# Pull secrets for a private registry.
+imagePullSecrets: []
+
+# nameOverride -
+# Overrides the chart name.
+nameOverride: ""
+# fullnameOverride -
+# Overrides the prefix of the object names. A DNS-1123 label of at most 28 characters.
+fullnameOverride: ""
+
+installNamespace:
+  # installNamespace.name -
+  # The namespace the operator deploys agents into. Not a system namespace or the release namespace.
+  name: gremlin
+  # installNamespace.create -
+  # Creates the install namespace. Set to false when it already exists.
+  create: true
+
+reconciler:
+  # reconciler.replicas -
+  # Number of reconciler pods.
+  replicas: 3
+  # reconciler.logLevel -
+  # Log level: debug, info, error, panic or a positive integer up to 127.
+  logLevel: ""
+  # reconciler.resyncInterval -
+  # How often the reconciler re-checks every resource, as a duration such as `30s` or `1h30m`.
+  resyncInterval: ""
+  serviceAccount:
+    # reconciler.serviceAccount.create -
+    # Creates the reconciler's ServiceAccount.
+    create: true
+    # reconciler.serviceAccount.annotations -
+    # Annotations to add to the ServiceAccount.
+    annotations: {}
+  # reconciler.resources -
+  # Resource requests and limits for the reconciler container.
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 128Mi
+  # reconciler.nodeSelector -
+  # Map of node labels for pod assignment.
+  nodeSelector: {}
+  # reconciler.tolerations -
+  # List of node taints to tolerate.
+  tolerations: []
+  # reconciler.affinity -
+  # Map of node and pod affinities.
+  affinity: {}
+  # reconciler.priorityClassName -
+  # The priority class of the pod.
+  priorityClassName: ""
+  # reconciler.podAnnotations -
+  # Annotations added to the pod.
+  podAnnotations: {}
+  # reconciler.podSecurityContext -
+  # Pod-level security context.
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  # reconciler.securityContext -
+  # Security context of the reconciler container.
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+  # reconciler.extraEnv -
+  # Additional environment variables for the reconciler container.
+  extraEnv: []
+
+credentialManager:
+  # credentialManager.replicas -
+  # Number of credential manager pods.
+  replicas: 3
+  # credentialManager.logLevel -
+  # Log level: debug, info, error, panic or a positive integer up to 127.
+  logLevel: ""
+  # credentialManager.resyncInterval -
+  # How often the credential manager re-checks every credential, as a duration such as `30s` or `1h30m`.
+  resyncInterval: ""
+  serviceAccount:
+    # credentialManager.serviceAccount.create -
+    # Creates the credential manager's ServiceAccount.
+    create: true
+    # credentialManager.serviceAccount.annotations -
+    # Annotations to add to the ServiceAccount.
+    annotations: {}
+  # credentialManager.resources -
+  # Resource requests and limits for the credential manager container.
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  # credentialManager.nodeSelector -
+  # Map of node labels for pod assignment.
+  nodeSelector: {}
+  # credentialManager.tolerations -
+  # List of node taints to tolerate.
+  tolerations: []
+  # credentialManager.affinity -
+  # Map of node and pod affinities.
+  affinity: {}
+  # credentialManager.priorityClassName -
+  # The priority class of the pod.
+  priorityClassName: ""
+  # credentialManager.podAnnotations -
+  # Annotations added to the pod.
+  podAnnotations: {}
+  # credentialManager.podSecurityContext -
+  # Pod-level security context.
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  # credentialManager.securityContext -
+  # Security context of the credential manager container.
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+  # credentialManager.extraEnv -
+  # Additional environment variables for the credential manager container.
+  extraEnv: []
+
+agent:
+  nodeRead:
+    # agent.nodeRead.enabled -
+    # Lets the agent read its node.
+    enabled: true
+
+openshift:
+  # openshift.enabled -
+  # Adds the OpenShift security configuration the agent needs.
+  enabled: false
+
+# webhooks:
+#   Webhooks are not supported in this chart version. Their certificate settings will be added here.
