@@ -1,6 +1,3 @@
-{{/*
-Expand the name of the chart.
-*/}}
 {{- define "gremlin-operator.name" -}}
 {{- default .Chart.Name (default "" .Values.nameOverride | toString) | trunc 63 | trimSuffix "-" }}
 {{- end }}
@@ -21,9 +18,6 @@ refer to these objects by name, and only one operator can run in a cluster.
 {{- printf "%s-credential-manager" (include "gremlin-operator.prefix" .) }}
 {{- end }}
 
-{{/*
-Create chart name and version as used by the chart label.
-*/}}
 {{- define "gremlin-operator.chart" -}}
 {{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
 {{- end }}
@@ -41,9 +35,6 @@ app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
-{{/*
-The one image both processes run; the command picks the process.
-*/}}
 {{- define "gremlin-operator.image" -}}
 {{- printf "%s:%s" .Values.image.repository (default .Chart.AppVersion .Values.image.tag | toString) }}
 {{- end }}

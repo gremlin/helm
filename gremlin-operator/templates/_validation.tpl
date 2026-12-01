@@ -1,6 +1,3 @@
-{{/*
-Compile all problems into a single message, and call fail.
-*/}}
 {{- define "gremlin-operator.validateValues" -}}
 {{- $messages := list -}}
 {{- $messages = append $messages (include "gremlin-operator.validateValues.names" .) -}}
@@ -19,9 +16,6 @@ Compile all problems into a single message, and call fail.
 {{- end -}}
 {{- end -}}
 
-{{/*
-Names the operator and its documentation reserve for the system. Returns "yes" for default, openshift, kube-* and openshift-*.
-*/}}
 {{- define "gremlin-operator.systemNamespace" -}}
 {{- if or (eq . "default") (eq . "openshift") (hasPrefix "kube-" .) (hasPrefix "openshift-" .) -}}yes{{- end -}}
 {{- end -}}
